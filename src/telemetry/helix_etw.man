@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  src/telemetry/helix_etw.man
+  Helix Adaptive Runtime Integrity Framework v3.0
+  ETW Instrumentation Manifest
+
+  Provider GUID: {A1B2C3D4-E5F6-7890-ABCD-EF1234567890}
+  Generated header: helix_etw.h  (mc.exe -um output into CMAKE_BINARY_DIR)
+
+  Event IDs mirror the EventType enum ranges in EventTypes.hpp:
+    Lifecycle    0x0001-0x0004
+    Integrity    0x0100-0x0103
+    Plugins      0x0200-0x0206
+    Policy       0x0300-0x0302
+    Resilience   0x0400-0x0402
+    Telemetry    0x0500-0x0501
+    MTD          0x0600-0x0601
+    Trust        0x0700-0x0702
+
+  ETW levels match HealthSeverity mapping (HelixFwd.hpp comment):
+    INFO     -> TRACE    (5 / win:Verbose)
+    NOTICE   -> INFO     (4 / win:Informational)
+    WARNING  -> WARNING  (3 / win:Warning)
+    ALERT    -> ERROR    (2 / win:Error)
+    CRITICAL -> CRITICAL (1 / win:Critical)
+-->
+<instrumentationManifest
+    xmlns="http://schemas.microsoft.com/win/2004/08/events"
+    xmlns:win="http://manifests.microsoft.com/win/2004/08/windows/events"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <instrumentation>
+    <events>
+
+      <provider
+          name="Helix-RuntimeIntegrity"
+          guid="{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
+          symbol="HELIX_ETW_PROVIDER"
+          resourceFileName="%SystemRoot%\System32\helix_core.dll"
+          messageFileName="%SystemRoot%\System32\helix_core.dll"
+          message="$(string.Provider.Name)">
+
+        <!-- ── Templates ─────────────────────────────────────────────────── -->
+
+        <templates>
+          <!-- Standard event carrying sequence ID + description string -->
+          <template tid="T_Standard">
+            <data name="SequenceId"   inType="win:UInt64"    outType="win:HexInt64"/>
+            <data name="EventTypeName" inType="win:AnsiString" outType="win:Utf8"/>
+            <data name="Description"   inType="win:AnsiString" outType="win:Utf8"/>
+          </template>
+
+          <!-- Health state change: previous + new state -->
+          <template tid="T_HealthChange">
+            <data name="SequenceId"    inType="win:UInt64"  outType="win:HexInt64"/>
+            <data name="PreviousState" inType="win:UInt32"  outType="win:HexInt32"/>
+            <data name="NewState"      inType="win:UInt32"  outType="win:HexInt32"/>
+            <data name="Description"   inType="win:AnsiString" outType="win:Utf8"/>
+          </template>
+
+          <!-- Integrity result: pass/fail with optional region info -->
+          <template tid="T_Integrity">
+            <data name="SequenceId"  inType="win:UInt64"    outType="win:HexInt64"/>
+            <data name="Status"      inType="win:UInt32"    outType="win:HexInt32"/>
+            <data name="Description" inType="win:AnsiString" outType="win:Utf8"/>
+          </template>
+        </templates>
+
+        <!-- ── Keywords ──────────────────────────────────────────────────── -->
+        <keywords>
+          <keyword name="Lifecycle"  mask="0x0000000000000001" message="$(string.Keyword.Lifecycle)"/>
+          <keyword name="Integrity"  mask="0x0000000000000002" message="$(string.Keyword.Integrity)"/>
+          <keyword name="Plugins"    mask="0x0000000000000004" message="$(string.Keyword.Plugins)"/>
+          <keyword name="Policy"     mask="0x0000000000000008" message="$(string.Keyword.Policy)"/>
+          <keyword name="Resilience" mask="0x0000000000000010" message="$(string.Keyword.Resilience)"/>
+          <keyword name="Telemetry"  mask="0x0000000000000020" message="$(string.Keyword.Telemetry)"/>
+          <keyword name="Trust"      mask="0x0000000000000040" message="$(string.Keyword.Trust)"/>
+        </keywords>
+
+        <!-- ── Tasks ─────────────────────────────────────────────────────── -->
+        <tasks>
+          <task name="Start"          value="1"  message="$(string.Task.Start)"/>
+          <task name="Stop"           value="2"  message="$(string.Task.Stop)"/>
+          <task name="IntegrityCheck" value="3"  message="$(string.Task.IntegrityCheck)"/>
+          <task name="PolicyLoad"     value="4"  message="$(string.Task.PolicyLoad)"/>
+        </tasks>
+
+        <!-- ── Events ────────────────────────────────────────────────────── -->
+        <events>
+
+          <!-- Lifecycle (0x0001-0x0004) -->
+          <event value="1"   level="win:Informational" template="T_Standard"
+                 keywords="Lifecycle" task="Start"
+                 symbol="HELIX_EVENT_STARTED"
+                 message="$(string.Event.HelixStarted)"/>
+          <event value="2"   level="win:Informational" template="T_Standard"
+                 keywords="Lifecycle" task="Stop"
+                 symbol="HELIX_EVENT_STOPPED"
+                 message="$(string.Event.HelixStopped)"/>
+          <event value="3"   level="win:Informational" template="T_Standard"
+                 keywords="Lifecycle"
+                 symbol="HELIX_EVENT_SUBSYSTEM_INITIALIZED"
+                 message="$(string.Event.SubsystemInitialized)"/>
+          <event value="4"   level="win:Critical" template="T_Standard"
+                 keywords="Lifecycle"
+                 symbol="HELIX_EVENT_SUBSYSTEM_FAULT"
+                 message="$(string.Event.SubsystemFault)"/>
+
+          <!-- Integrity (0x0100-0x0103 → ETW IDs 256-259) -->
+          <event value="256" level="win:Informational" template="T_Integrity"
+                 keywords="Integrity" task="IntegrityCheck"
+                 symbol="HELIX_EVENT_BASELINE_ESTABLISHED"
+                 message="$(string.Event.BaselineEstablished)"/>
+          <event value="257" level="win:Verbose"       template="T_Integrity"
+                 keywords="Integrity" task="IntegrityCheck"
+                 symbol="HELIX_EVENT_INTEGRITY_PASS"
+                 message="$(string.Event.IntegrityPass)"/>
+          <event value="258" level="win:Error"         template="T_Integrity"
+                 keywords="Integrity" task="IntegrityCheck"
+                 symbol="HELIX_EVENT_INTEGRITY_FAIL"
+                 message="$(string.Event.IntegrityFail)"/>
+          <event value="259" level="win:Warning"       template="T_Integrity"
+                 keywords="Integrity" task="IntegrityCheck"
+                 symbol="HELIX_EVENT_INTEGRITY_DEGRADED"
+                 message="$(string.Event.IntegrityDegraded)"/>
+
+          <!-- Plugins (0x0200-0x0206 → 512-518) -->
+          <event value="512" level="win:Informational" template="T_Standard"
+                 keywords="Plugins"
+                 symbol="HELIX_EVENT_PLUGIN_LOADED"
+                 message="$(string.Event.PluginLoaded)"/>
+          <event value="513" level="win:Informational" template="T_Standard"
+                 keywords="Plugins"
+                 symbol="HELIX_EVENT_PLUGIN_UNLOADED"
+                 message="$(string.Event.PluginUnloaded)"/>
+          <event value="514" level="win:Warning"       template="T_Standard"
+                 keywords="Plugins"
+                 symbol="HELIX_EVENT_PLUGIN_FAULT"
+                 message="$(string.Event.PluginFault)"/>
+          <event value="515" level="win:Error"         template="T_Standard"
+                 keywords="Plugins"
+                 symbol="HELIX_EVENT_PLUGIN_LOAD_REJECTED"
+                 message="$(string.Event.PluginLoadRejected)"/>
+          <event value="516" level="win:Warning"       template="T_Standard"
+                 keywords="Plugins"
+                 symbol="HELIX_EVENT_PLUGIN_INCOMPATIBLE"
+                 message="$(string.Event.PluginIncompatible)"/>
+          <event value="517" level="win:Error"         template="T_Standard"
+                 keywords="Plugins"
+                 symbol="HELIX_EVENT_PLUGIN_NOT_ALLOWED"
+                 message="$(string.Event.PluginNotAllowed)"/>
+          <event value="518" level="win:Error"         template="T_Standard"
+                 keywords="Plugins"
+                 symbol="HELIX_EVENT_PLUGIN_PERMISSION_DENIED"
+                 message="$(string.Event.PluginPermissionDenied)"/>
+
+          <!-- Policy (0x0300-0x0302 → 768-770) -->
+          <event value="768" level="win:Informational" template="T_Standard"
+                 keywords="Policy" task="PolicyLoad"
+                 symbol="HELIX_EVENT_POLICY_LOADED"
+                 message="$(string.Event.PolicyLoaded)"/>
+          <event value="769" level="win:Informational" template="T_Standard"
+                 keywords="Policy" task="PolicyLoad"
+                 symbol="HELIX_EVENT_POLICY_RELOADED"
+                 message="$(string.Event.PolicyReloaded)"/>
+          <event value="770" level="win:Error"         template="T_Standard"
+                 keywords="Policy"
+                 symbol="HELIX_EVENT_POLICY_VIOLATION"
+                 message="$(string.Event.PolicyViolation)"/>
+
+          <!-- Resilience / Health (0x0400-0x0402 → 1024-1026) -->
+          <event value="1024" level="win:Warning"      template="T_Standard"
+                 keywords="Resilience"
+                 symbol="HELIX_EVENT_RESPONSE_TAKEN"
+                 message="$(string.Event.ResponseTaken)"/>
+          <event value="1025" level="win:Warning"      template="T_HealthChange"
+                 keywords="Resilience"
+                 symbol="HELIX_EVENT_HEALTH_STATE_CHANGED"
+                 message="$(string.Event.HealthStateChanged)"/>
+          <event value="1026" level="win:Informational" template="T_Standard"
+                 keywords="Resilience"
+                 symbol="HELIX_EVENT_RECOVERY_ATTEMPTED"
+                 message="$(string.Event.RecoveryAttempted)"/>
+
+          <!-- Telemetry infrastructure (0x0500-0x0501 → 1280-1281) -->
+          <event value="1280" level="win:Error"        template="T_Standard"
+                 keywords="Telemetry"
+                 symbol="HELIX_EVENT_TELEMETRY_SINK_FAULT"
+                 message="$(string.Event.TelemetrySinkFault)"/>
+          <event value="1281" level="win:Verbose"      template="T_Standard"
+                 keywords="Telemetry"
+                 symbol="HELIX_EVENT_TELEMETRY_FLUSH"
+                 message="$(string.Event.TelemetryFlush)"/>
+
+          <!-- Trust chain (0x0700-0x0702 → 1792-1794) -->
+          <event value="1792" level="win:Informational" template="T_Standard"
+                 keywords="Trust"
+                 symbol="HELIX_EVENT_TRUST_CHAIN_ESTABLISHED"
+                 message="$(string.Event.TrustChainEstablished)"/>
+          <event value="1793" level="win:Critical"     template="T_Standard"
+                 keywords="Trust"
+                 symbol="HELIX_EVENT_TRUST_CHAIN_BROKEN"
+                 message="$(string.Event.TrustChainBroken)"/>
+          <event value="1794" level="win:Critical"     template="T_Standard"
+                 keywords="Trust"
+                 symbol="HELIX_EVENT_TPM_SEAL_MISMATCH"
+                 message="$(string.Event.TpmSealMismatch)"/>
+
+        </events>
+
+      </provider>
+
+    </events>
+  </instrumentation>
+
+  <!-- ── Localization strings ───────────────────────────────────────────── -->
+  <localization>
+    <resources culture="en-US">
+      <stringTable>
+        <string id="Provider.Name"             value="Helix Runtime Integrity"/>
+        <string id="Keyword.Lifecycle"         value="Lifecycle"/>
+        <string id="Keyword.Integrity"         value="Integrity"/>
+        <string id="Keyword.Plugins"           value="Plugins"/>
+        <string id="Keyword.Policy"            value="Policy"/>
+        <string id="Keyword.Resilience"        value="Resilience"/>
+        <string id="Keyword.Telemetry"         value="Telemetry"/>
+        <string id="Keyword.Trust"             value="Trust"/>
+        <string id="Task.Start"                value="Start"/>
+        <string id="Task.Stop"                 value="Stop"/>
+        <string id="Task.IntegrityCheck"       value="Integrity Check"/>
+        <string id="Task.PolicyLoad"           value="Policy Load"/>
+        <string id="Event.HelixStarted"        value="Helix started: %3"/>
+        <string id="Event.HelixStopped"        value="Helix stopped: %3"/>
+        <string id="Event.SubsystemInitialized" value="Subsystem initialized: %3"/>
+        <string id="Event.SubsystemFault"      value="Subsystem fault: %3"/>
+        <string id="Event.BaselineEstablished" value="Integrity baseline established: %3"/>
+        <string id="Event.IntegrityPass"       value="Integrity check passed: %3"/>
+        <string id="Event.IntegrityFail"       value="Integrity check FAILED: %3"/>
+        <string id="Event.IntegrityDegraded"   value="Integrity degraded: %3"/>
+        <string id="Event.PluginLoaded"        value="Plugin loaded: %3"/>
+        <string id="Event.PluginUnloaded"      value="Plugin unloaded: %3"/>
+        <string id="Event.PluginFault"         value="Plugin fault: %3"/>
+        <string id="Event.PluginLoadRejected"  value="Plugin load rejected: %3"/>
+        <string id="Event.PluginIncompatible"  value="Plugin incompatible: %3"/>
+        <string id="Event.PluginNotAllowed"    value="Plugin not allowed: %3"/>
+        <string id="Event.PluginPermissionDenied" value="Plugin permission denied: %3"/>
+        <string id="Event.PolicyLoaded"        value="Policy loaded: %3"/>
+        <string id="Event.PolicyReloaded"      value="Policy reloaded: %3"/>
+        <string id="Event.PolicyViolation"     value="Policy violation: %3"/>
+        <string id="Event.ResponseTaken"       value="Resilience response taken: %3"/>
+        <string id="Event.HealthStateChanged"  value="Health state changed: %4"/>
+        <string id="Event.RecoveryAttempted"   value="Recovery attempted: %3"/>
+        <string id="Event.TelemetrySinkFault"  value="Telemetry sink fault: %3"/>
+        <string id="Event.TelemetryFlush"      value="Telemetry flushed: %3"/>
+        <string id="Event.TrustChainEstablished" value="Trust chain established: %3"/>
+        <string id="Event.TrustChainBroken"    value="Trust chain BROKEN: %3"/>
+        <string id="Event.TpmSealMismatch"     value="TPM seal mismatch: %3"/>
+      </stringTable>
+    </resources>
+  </localization>
+
+</instrumentationManifest>

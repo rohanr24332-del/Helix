@@ -1,0 +1,37 @@
+{
+  "name": "helix",
+  "version": "3.0.0",
+  "description": "Adaptive Runtime Integrity Framework",
+  "dependencies": [
+    {
+      "name": "openssl",
+      "version>=": "3.2.0"
+    },
+    {
+      "name": "libsodium",
+      "version>=": "1.0.19"
+    },
+    {
+      "name": "nlohmann-json",
+      "version>=": "3.11.3"
+    },
+    {
+      "name": "xxhash",
+      "version>=": "0.8.2"
+    },
+    {
+      "name": "gtest",
+      "version>=": "1.14.0"
+    },
+    {
+      "name": "benchmark",
+      "version>=": "1.8.3"
+    },
+    {
+      "name": "cpp-httplib",
+      "version>=": "0.15.3"
+    }
+  ],
+  "builtin-baseline": "3265c187c74314aa7f872719f5dc28e3eb5e97b0",
+  "overrides": []
+}
